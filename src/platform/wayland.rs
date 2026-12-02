@@ -81,6 +81,12 @@ impl<T> EventLoopBuilderExtWayland for EventLoopBuilder<T> {
 pub trait WindowExtWayland {
     /// Returns `xdg_toplevel` of the window or [`None`] if the window is X11 window.
     fn xdg_toplevel(&self) -> Option<NonNull<c_void>>;
+
+    /// Returns whether the Wayland compositor currently reports the window as tiled/snapped.
+    fn is_tiled(&self) -> bool;
+
+    /// Sets the logical inset excluded from `xdg_surface.set_window_geometry` for CSD shadows.
+    fn set_window_geometry_inset(&self, inset: u32);
 }
 
 impl WindowExtWayland for Window {
@@ -92,6 +98,28 @@ impl WindowExtWayland for Window {
             crate::platform_impl::Window::X(_) => None,
             #[cfg(wayland_platform)]
             crate::platform_impl::Window::Wayland(window) => window.xdg_toplevel(),
+        }
+    }
+
+    #[inline]
+    fn is_tiled(&self) -> bool {
+        #[allow(clippy::single_match)]
+        match &self.window {
+            #[cfg(x11_platform)]
+            crate::platform_impl::Window::X(_) => false,
+            #[cfg(wayland_platform)]
+            crate::platform_impl::Window::Wayland(window) => window.is_tiled(),
+        }
+    }
+
+    #[inline]
+    fn set_window_geometry_inset(&self, inset: u32) {
+        #[allow(clippy::single_match)]
+        match &self.window {
+            #[cfg(x11_platform)]
+            crate::platform_impl::Window::X(_) => {}
+            #[cfg(wayland_platform)]
+            crate::platform_impl::Window::Wayland(window) => window.set_window_geometry_inset(inset),
         }
     }
 }

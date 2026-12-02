@@ -235,6 +235,20 @@ impl Window {
     pub(crate) fn xdg_toplevel(&self) -> Option<NonNull<c_void>> {
         NonNull::new(self.window.xdg_toplevel().id().as_ptr().cast())
     }
+
+    pub(crate) fn is_tiled(&self) -> bool {
+        self.window_state
+            .lock()
+            .unwrap()
+            .last_configure
+            .as_ref()
+            .map(|c| c.is_tiled())
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn set_window_geometry_inset(&self, inset: u32) {
+        self.window_state.lock().unwrap().set_window_geometry_inset(inset);
+    }
 }
 
 impl Window {

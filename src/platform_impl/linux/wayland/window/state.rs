@@ -160,6 +160,9 @@ pub struct WindowState {
     // field drop order guarantees.
     /// The window frame, which is created from the configure request.
     frame: Option<WinitFrame>,
+
+    /// Optional logical inset for `xdg_surface.set_window_geometry` when using client-side shadows.
+    window_geometry_inset: u32,
 }
 
 impl WindowState {
@@ -220,6 +223,37 @@ impl WindowState {
             transparent: false,
             viewport,
             window,
+            window_geometry_inset: 0,
+        }
+    }
+
+    /// Sets the logical inset subtracted from each edge in `xdg_surface.set_window_geometry`
+    /// when server/winit frame decorations are disabled and the window is floating.
+    pub fn set_window_geometry_inset(&mut self, inset: u32) {
+        if self.window_geometry_inset == inset {
+            return;
+        }
+        self.window_geometry_inset = inset;
+        if self.frame.is_none() {
+            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_stateless(c)) {
+                0
+            } else {
+                inset
+            };
+            let (x, y, w, h) = if effective > 0
+                && self.size.width > effective * 2
+                && self.size.height > effective * 2
+            {
+                (
+                    effective as i32,
+                    effective as i32,
+                    (self.size.width - effective * 2) as i32,
+                    (self.size.height - effective * 2) as i32,
+                )
+            } else {
+                (0, 0, self.size.width as i32, self.size.height as i32)
+            };
+            self.window.xdg_surface().set_window_geometry(x, y, w, h);
         }
     }
 
@@ -698,7 +732,19 @@ impl WindowState {
 
             (frame.location(), frame.add_borders(self.size.width, self.size.height).into())
         } else {
-            ((0, 0), self.size)
+            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_stateless(c)) {
+                0
+            } else {
+                self.window_geometry_inset
+            };
+            if effective > 0 && self.size.width > effective * 2 && self.size.height > effective * 2 {
+                (
+                    (effective as i32, effective as i32),
+                    LogicalSize::new(self.size.width - effective * 2, self.size.height - effective * 2),
+                )
+            } else {
+                ((0, 0), self.size)
+            }
         };
 
         // Reload the hint.
