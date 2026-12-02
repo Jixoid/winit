@@ -227,6 +227,16 @@ impl WindowState {
         }
     }
 
+    #[inline]
+    fn is_floating(configure: &WindowConfigure) -> bool {
+        !(configure.is_maximized()
+            || configure.is_fullscreen()
+            || configure.is_tiled_left()
+            || configure.is_tiled_right()
+            || configure.is_tiled_top()
+            || configure.is_tiled_bottom())
+    }
+
     /// Sets the logical inset subtracted from each edge in `xdg_surface.set_window_geometry`
     /// when server/winit frame decorations are disabled and the window is floating.
     pub fn set_window_geometry_inset(&mut self, inset: u32) {
@@ -235,7 +245,7 @@ impl WindowState {
         }
         self.window_geometry_inset = inset;
         if self.frame.is_none() {
-            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_stateless(c)) {
+            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_floating(c)) {
                 0
             } else {
                 inset
@@ -732,7 +742,7 @@ impl WindowState {
 
             (frame.location(), frame.add_borders(self.size.width, self.size.height).into())
         } else {
-            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_stateless(c)) {
+            let effective = if self.last_configure.as_ref().is_some_and(|c| !Self::is_floating(c)) {
                 0
             } else {
                 self.window_geometry_inset

@@ -242,7 +242,12 @@ impl Window {
             .unwrap()
             .last_configure
             .as_ref()
-            .map(|c| c.is_tiled())
+            .map(|c| {
+                c.is_tiled_left()
+                    || c.is_tiled_right()
+                    || c.is_tiled_top()
+                    || c.is_tiled_bottom()
+            })
             .unwrap_or_default()
     }
 
